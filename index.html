@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DDL — Diyalektik Düşünce Laboratuvarı</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            color: #e0e0e0;
+            padding: 16px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+            padding-top: 20px;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+        
+        .header p {
+            font-size: 14px;
+            color: #888;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: #ccc;
+            font-weight: 500;
+        }
+        
+        input[type="text"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #333;
+            border-radius: 6px;
+            background: #1a1a1a;
+            color: #e0e0e0;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 100px;
+        }
+        
+        input[type="text"]:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.1);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 12px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: #6366f1;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #4f46e5;
+        }
+        
+        .btn-primary:disabled {
+            background: #4b5563;
+            cursor: not-allowed;
+        }
+        
+        .results {
+            margin-top: 32px;
+            padding: 20px;
+            background: #1a1a1a;
+            border-radius: 8px;
+            border: 1px solid #333;
+        }
+        
+        .result-section {
+            margin-bottom: 20px;
+        }
+        
+        .result-section:last-child {
+            margin-bottom: 0;
+        }
+        
+        .result-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #888;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+        
+        .result-content {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #ddd;
+            padding: 12px;
+            background: #0a0a0a;
+            border-radius: 4px;
+            border-left: 2px solid #6366f1;
+        }
+        
+        .tension-score {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 6px 12px;
+            background: #6366f1;
+            color: white;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #888;
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #333;
+            border-top-color: #6366f1;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .error {
+            padding: 12px;
+            background: #7f1d1d;
+            border: 1px solid #dc2626;
+            border-radius: 4px;
+            color: #fca5a5;
+            font-size: 14px;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        function DDLApp() {
+            const [query, setQuery] = React.useState("");
+            const [mode, setMode] = React.useState("philosophy");
+            const [results, setResults] = React.useState(null);
+            const [loading, setLoading] = React.useState(false);
+            const [error, setError] = React.useState(null);
+            
+            const analyze = async () => {
+                if (!query.trim()) {
+                    setError("Lütfen bir soru yaz");
+                    return;
+                }
+                
+                setLoading(true);
+                setError(null);
+                setResults(null);
+                
+                try {
+                    const prompt = `Şu fikri DDL sistemi ile analiz et:
+
+SORU: ${query}
+
+Üç bakış açısından cevapla:
+
+1. TESIS (Destekleyici bakış): 
+[Tezi destekleyen argüman]
+
+2. ANTİ-TEZ (Eleştirel bakış): 
+[Teziyi eleştiren argüman]
+
+3. SENTEz (Diyalektik çözüm): 
+[Tez ve anti-tezi sentez eden cevap]
+
+4. GERİLİM: 
+[0.0 ile 1.0 arasında bir sayı, örn: 0.72]`;
+
+                    const response = await fetch("/api/chat", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            model: "anthropic/claude-3.5-sonnet",
+                            messages: [
+                                {
+                                    role: "user",
+                                    content: prompt
+                                }
+                            ],
+                            max_tokens: 1500,
+                            temperature: 1
+                        })
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`API Error: ${response.status} ${response.statusText}`);
+                    }
+                    
+                    const data = await response.json();
+                    const content = data.choices[0].message.content;
+                    
+                    // Parse cevapları
+                    const lines = content.split("\n");
+                    
+                    let thesis = "";
+                    let antithesis = "";
+                    let synthesis = "";
+                    let tension = 0.5;
+                    
+                    let currentSection = "";
+                    let currentContent = "";
+                    
+                    for (const line of lines) {
+                        if (line.includes("TESIS")) {
+                            currentSection = "thesis";
+                        } else if (line.includes("ANTİ-TEZ")) {
+                            if (currentSection === "thesis") thesis = currentContent.trim();
+                            currentSection = "antithesis";
+                            currentContent = "";
+                        } else if (line.includes("SENTEz")) {
+                            if (currentSection === "antithesis") antithesis = currentContent.trim();
+                            currentSection = "synthesis";
+                            currentContent = "";
+                        } else if (line.includes("GERİLİM")) {
+                            if (currentSection === "synthesis") synthesis = currentContent.trim();
+                            currentSection = "tension";
+                            currentContent = "";
+                        } else if (currentSection && line.trim() && !line.includes(":")) {
+                            currentContent += line + " ";
+                        }
+                    }
+                    
+                    if (currentSection === "tension") {
+                        const match = currentContent.match(/\d+\.?\d*/);
+                        if (match) tension = parseFloat(match[0]);
+                    } else if (currentSection === "synthesis") {
+                        synthesis = currentContent.trim();
+                    }
+                    
+                    setResults({
+                        thesis: thesis || "Sistem cevap üretemedi",
+                        antithesis: antithesis || "Sistem cevap üretemedi",
+                        synthesis: synthesis || "Sistem cevap üretemedi",
+                        tension: Math.min(Math.max(tension, 0), 1)
+                    });
+                } catch (err) {
+                    setError(err.message || "Bir hata oluştu. Lütfen tekrar dene.");
+                    console.error(err);
+                } finally {
+                    setLoading(false);
+                }
+            };
+            
+            return (
+                <div className="container">
+                    <div className="header">
+                        <h1>⚔️ DDL</h1>
+                        <p>Diyalektik Düşünce Laboratuvarı</p>
+                    </div>
+                    
+                    <div className="form-group">
+                        <label htmlFor="query">Sorun</label>
+                        <textarea
+                            id="query"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder="Fikirlerini test etmek istediğin soruyu yaz..."
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter" && e.ctrlKey) {
+                                    analyze();
+                                }
+                            }}
+                        />
+                    </div>
+                    
+                    <div className="form-group">
+                        <label htmlFor="mode">Mod</label>
+                        <select id="mode" value={mode} onChange={(e) => setMode(e.target.value)}>
+                            <option value="philosophy">Felsefe</option>
+                            <option value="theater">Tiyatro</option>
+                            <option value="mechanics">Mekanik</option>
+                        </select>
+                    </div>
+                    
+                    <div className="button-group">
+                        <button 
+                            className="btn-primary" 
+                            onClick={analyze}
+                            disabled={loading || !query.trim()}
+                        >
+                            {loading ? "Analiz Ediliyor..." : "Analiz Et"}
+                        </button>
+                    </div>
+                    
+                    {error && <div className="error">❌ {error}</div>}
+                    
+                    {loading && (
+                        <div className="loading">
+                            <div className="spinner"></div> Claude ve DeepSeek'i tetikliyorum...
+                        </div>
+                    )}
+                    
+                    {results && (
+                        <div className="results">
+                            <div className="result-section">
+                                <div className="result-title">Tesis (Yasama)</div>
+                                <div className="result-content">{results.thesis}</div>
+                            </div>
+                            
+                            <div className="result-section">
+                                <div className="result-title">Anti-Tez (Muhalefet)</div>
+                                <div className="result-content">{results.antithesis}</div>
+                            </div>
+                            
+                            <div className="result-section">
+                                <div className="result-title">Sentez (Yargı)</div>
+                                <div className="result-content">{results.synthesis}</div>
+                            </div>
+                            
+                            <div className="result-section">
+                                <div className="result-title">Diyalektik Gerilim</div>
+                                <div className="tension-score">
+                                    {(results.tension * 100).toFixed(0)}%
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+        
+        ReactDOM.render(<DDLApp />, document.getElementById("root"));
+    </script>
+</body>
+</html>
